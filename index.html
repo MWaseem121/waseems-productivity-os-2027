@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waseem’s Productivity OS 2027</title>
+<meta name="description" content="My daily to-do list and productivity planner for 2027 — tasks, routine, SEO and development projects, learning goals, and weekly and monthly reviews in one simple page.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#132a30;--mute:#52686e;--line:#d5e0de;--acc:#0b6e69;--on:#fff;--hi:#b3261e;--md:#8a5a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1b1f;--card:#16282d;--ink:#e6f1ef;--mute:#9db4b7;--line:#2b4248;--acc:#5fd0c5;--on:#06201e;--hi:#ff9b91;--md:#f0c060;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1b1f;--card:#16282d;--ink:#e6f1ef;--mute:#9db4b7;--line:#2b4248;--acc:#5fd0c5;--on:#06201e;--hi:#ff9b91;--md:#f0c060;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+nav{display:flex;gap:4px;overflow-x:auto;padding:10px;border-bottom:1px solid var(--line);background:var(--card)}
+main{max-width:920px;margin:auto;padding:16px}
+h1{font-size:1.8rem;font-weight:800;margin:.2em 0}h2{font-size:1.15rem;margin:1.6em 0 .5em}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button{cursor:pointer;white-space:nowrap}.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:3px solid var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stats div{background:var(--card);padding:10px}.stats b{display:block;font-size:1.7rem}
+.item{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;align-items:flex-start}
+.item>div{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.High{border-left-color:var(--hi)}.Medium{border-left-color:var(--md)}.Low{border-left-color:var(--acc)}
+.done b{text-decoration:line-through}small,.mute{color:var(--mute)}.late{color:var(--hi);font-weight:600}
+progress{width:100%;height:12px;accent-color:var(--acc)}textarea{width:100%}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(520px,94vw)}
+label{display:block;margin:8px 0;font-size:.9rem}label>*{display:block;width:100%}
+.bars{display:flex;gap:4px;height:100px;align-items:flex-end;text-align:center;font-size:.75rem}.bars div{flex:1}.bars i{display:block;background:var(--acc)}
+</style></head><body>
+<nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
+<script>
+const KEY='waseem-os-v1',$=s=>document.querySelector(s);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const PAGES=['Dashboard','Tasks','Routine','SEO','Development','Learning','Weekly','Monthly','Settings'];
+const CATS=['SEO','Development','Client communication','Business development','Learning','Personal','Health'];
+const fresh=()=>({tasks:[],projects:[],goals:{},theme:'',blocks:['Morning routine','Deep work','SEO work','Development','Client communication','Learning','Break','Evening review'].map(n=>({id:uid(),title:n,start:'',end:'',notes:''}))});
+let S=fresh(),page='Dashboard',canSave=true,err='',q='',flt='Open',month='2027-01',armed='';
+const valid=d=>d&&['tasks','projects','blocks'].every(k=>Array.isArray(d[k]))&&d.goals;
+try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(!valid(d))throw 0;S=d}}catch(e){canSave=false;err='Saved data could not be read, so nothing will be overwritten. Restore a backup in Settings.'}
+function save(){if(canSave)try{localStorage.setItem(KEY,JSON.stringify(S));err=''}catch(e){err='This browser could not save. Copy a backup from Settings now.'}render()}
+
+const ST=['Not started','In progress','Done'];
+const sel=(k,l,o)=>[k,l,'select',o];
+function fields(type){
+ if(type==='tasks')return[['title','Title'],['desc','Description and notes','textarea'],sel('cat','Category',CATS),sel('pri','Priority (High: urgent and important)',['Medium','High','Low']),['date','Date / deadline day','date'],['start','Start time','time'],['end','Deadline time','time'],['est','Estimated minutes','number'],['actual','Actual minutes spent','number'],sel('status','Status',ST),sel('repeat','Repeats',['No','Daily','Weekdays','Weekly','Monthly']),sel('pid','Linked project or goal',[['','None'],...S.projects.map(p=>[p.id,p.title])]),sel('milestone','Milestone',['No','Yes'])];
+ if(type==='blocks')return[['title','Block name'],['start','Starts','time'],['end','Ends','time'],['notes','Notes','textarea']];
+ const k=page==='SEO'?'seo':page==='Development'?'dev':'learn';
+ const base=[['title',k==='seo'?'Client name':k==='dev'?'Project name':'Learning goal'],['objective','Objective','textarea'],sel('status','Status',ST),['due',k==='seo'?'Reporting deadline':'Target date','date']];
+ if(k==='seo')base.push(['url','Website URL'],['keywords','Target keywords','textarea'],...['Keyword research','Technical audit','On-page optimization','Content optimization','Website performance'].map((n,i)=>sel('s'+i,n,ST)));
+ if(k==='learn')base.push(sel('area','Skill area',['Advanced SEO','Technical SEO','Full-stack development','JavaScript','Backend development','Databases','AI tools','Automation','Professional communication']),['practice','Practice exercises and projects','textarea']);
+ return base}
+function edit(type,id,preset={}){
+ const cur=S[type].find(x=>x.id===id),o=cur||{date:today(),...preset},F=fields(type),d=$('#dlg');
+ d.innerHTML=`<form><h2>${cur?'Edit':'Add'}</h2>${F.map(([k,l,t='text',opts])=>{const v=esc(o[k]);return`<label>${l}${t==='select'?`<select name="${k}">${opts.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return`<option value="${esc(a)}"${a===o[k]?' selected':''}>${esc(b)}</option>`}).join('')}</select>`:t==='textarea'?`<textarea name="${k}">${v}</textarea>`:`<input name="${k}" type="${t}" value="${v}" ${k==='title'?'required':''} ${t==='number'?'min="0"':''}>`}</label>`}).join('')}<div class="row"><button type="button" class="p" id="ok">Save</button><button type="button" id="no">Cancel</button></div></form>`;
+ d.showModal();$('#no').onclick=()=>d.close();
+ $('#ok').onclick=()=>{const f=d.querySelector('form');if(!f.reportValidity())return;const v=Object.fromEntries(new FormData(f));
+  const item={id:uid(),created:today(),kind:page==='SEO'?'seo':page==='Development'?'dev':'learn',...o,...v};
+  if(v.status)item.doneOn=v.status==='Done'?(o.doneOn||today()):'';
+  if(cur)Object.assign(cur,item);else S[type].push(item);
+  if(type==='tasks')repeat(cur||item);d.close();save()}}
+function repeat(t){if(t.status!=='Done'||!t.repeat||t.repeat==='No'||t.spawned)return;
+ const d=new Date((t.date||today())+'T12:00'),step=()=>{if(t.repeat==='Monthly')d.setMonth(d.getMonth()+1,Math.min(d.getDate(),28));else d.setDate(d.getDate()+(t.repeat==='Weekly'?7:1))};
+ do step();while(iso(d)<today()||(t.repeat==='Weekdays'&&d.getDay()%6===0));
+ t.spawned=true;S.tasks.push({...t,id:uid(),date:iso(d),status:'Not started',doneOn:'',actual:'',spawned:false,created:today()})}
+
+const done=t=>t.status==='Done';
+const late=t=>!done(t)&&t.date&&(t.date<today()||(t.date===today()&&t.end&&t.end<new Date().toTimeString().slice(0,5)));
+const rank={High:0,Medium:1,Low:2};
+const order=a=>[...a].sort((x,y)=>!!late(y)-!!late(x)||rank[x.pri]-rank[y.pri]||((x.date||'9')+(x.end||'99')).localeCompare((y.date||'9')+(y.end||'99'))||(+x.est||999)-(+y.est||999));
+const proj=id=>S.projects.find(p=>p.id===id);
+const del=(t,id)=>`<button data-del="${t}:${esc(id)}">${armed===id?'Confirm delete':'Delete'}</button>`;
+const task=t=>`<div class="item ${esc(t.pri)} ${done(t)?'done':''}"><input type="checkbox" aria-label="Completed" data-tick="${esc(t.id)}" ${done(t)?'checked':''}><div><b>${esc(t.title)}</b>
+<small>${esc([t.pri,t.cat,proj(t.pid)?.title,t.date,t.start&&'from '+t.start,t.end&&'by '+t.end,t.est&&t.est+' min est.',t.actual&&t.actual+' min actual',t.status,t.repeat!=='No'&&t.repeat,t.milestone==='Yes'&&'Milestone'].filter(Boolean).join(', '))}</small>${late(t)?' <span class="late">Overdue</span>':''}${t.desc?'\n'+esc(t.desc):''}
+<span class="row"><button data-edit="tasks:${esc(t.id)}">Edit</button>${del('tasks',t.id)}</span></div></div>`;
+const list=(a,empty)=>a.length?a.map(task).join(''):`<p class="mute">${empty}</p>`;
+const stats=a=>`<div class="stats">${a.map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>`;
+const pct=a=>a.length?Math.round(a.filter(done).length/a.length*100):0;
+const add=(t,l,extra='')=>`<button class="p" data-add="${t}" ${extra}>${l}</button>`;
+const blocks=()=>[...S.blocks].sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'));
+
+const V={
+Dashboard(){const h=new Date().getHours(),day=S.tasks.filter(t=>t.date===today()),focus=S.tasks.filter(t=>t.date===today()||late(t)||t.doneOn===today()),w=t=>3-rank[t.pri],total=focus.reduce((s,t)=>s+w(t),0),score=total?Math.round(focus.filter(done).reduce((s,t)=>s+w(t),0)/total*100):'–';
+ const timed=[...blocks().filter(b=>b.start),...day.filter(t=>t.start)].sort((a,b)=>a.start.localeCompare(b.start));
+ return`<h1>Good ${h<12?'morning':h<17?'afternoon':'evening'}, Waseem</h1><p>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+ ${stats([['Productivity score',score],['Total tasks',S.tasks.length],['Completed',S.tasks.filter(done).length],['Pending',S.tasks.filter(t=>!done(t)).length],['Overdue',S.tasks.filter(late).length],['Open high priority',S.tasks.filter(t=>!done(t)&&t.pri==='High').length]])}
+ <p>Today’s progress: ${pct(day)}%<progress max="100" value="${pct(day)}"></progress><small>Score counts today’s and overdue tasks, weighted High 3, Medium 2, Low 1.</small></p>${add('tasks','Add task')}
+ <h2>Do next, in this order</h2>${list(order(S.tasks.filter(t=>!done(t)&&(!t.date||t.date<=today()))),'Nothing due. Add a task to plan your day.')}
+ <h2>Today’s schedule</h2>${timed.map(x=>`<p><b>${esc(x.start)}</b> ${esc(x.title)}</p>`).join('')||'<p class="mute">Set start times in Routine or on tasks to see your schedule.</p>'}`},
+Tasks(){return`<h1>Daily tasks</h1><div class="row">${add('tasks','Add task')}<input id="q" type="search" placeholder="Search tasks" value="${esc(q)}"><select id="flt">${['Open','Today','Overdue','Done','All',...CATS,'High','Medium','Low'].map(x=>`<option${x===flt?' selected':''}>${x}</option>`).join('')}</select></div><div id="res">${results()}</div>`},
+Routine(){return`<h1>Routine planner</h1><p class="mute">Set your own times. Blank blocks stay off today’s schedule.</p>${add('blocks','Add block')}${blocks().map(b=>`<div class="item"><div><b>${esc(b.title)}</b> <small>${b.start?esc(b.start+(b.end?' to '+b.end:'')):'No time set'}</small>${b.notes?'\n'+esc(b.notes):''}</div><button data-edit="blocks:${esc(b.id)}">Edit</button>${del('blocks',b.id)}</div>`).join('')}`},
+SEO:()=>work('seo','SEO workspace','Add client'),
+Development:()=>work('dev','Development workspace','Add project'),
+Learning:()=>work('learn','Learning hub','Add learning goal'),
+Weekly(){const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const a=iso(m),e=new Date(m);e.setDate(e.getDate()+6);const b=iso(e),inW=d=>d>=a&&d<=b;
+ const planned=S.tasks.filter(t=>inW(t.date)),fin=S.tasks.filter(t=>done(t)&&inW(t.doneOn)),over=S.tasks.filter(late),n=c=>fin.filter(t=>t.cat===c).length;
+ const tips=[over.length&&`Clear or reschedule ${over.length} overdue task(s) first.`,planned.length&&pct(planned)<60&&'Plan fewer tasks: under 60% of this week’s plan is done.',!n('Learning')&&'Book a learning session next week.',!n('Business development')&&'Set aside time for prospecting and follow-ups.'].filter(Boolean);
+ return`<h1>Weekly review</h1><p>${a} to ${b}</p>${stats([['Created',S.tasks.filter(t=>inW(t.created)).length],['Completed',fin.length],['Pending this week',planned.filter(t=>!done(t)).length],['Overdue now',over.length],['Of this week’s plan',pct(planned)+'%'],['SEO done',n('SEO')],['Development done',n('Development')],['Client work done',fin.filter(t=>t.cat==='Client communication'||['seo','dev'].includes(proj(t.pid)?.kind)).length],['Learning done',n('Learning')]])}
+ <h2>Main achievements</h2>${list(order(fin).slice(0,8),'No completed tasks this week yet.')}<h2>For next week</h2>${tips.map(t=>`<p>${t}</p>`).join('')||'<p>Keep the same pace and pick your top three priorities.</p>'}`},
+Monthly(){const g=S.goals[month]||{},inM=d=>d?.startsWith(month),mine=S.tasks.filter(t=>inM(t.date)),fin=S.tasks.filter(t=>done(t)&&inM(t.doneOn));
+ const counts=[...Array(12)].map((_,i)=>S.tasks.filter(t=>done(t)&&t.doneOn?.startsWith('2027-'+String(i+1).padStart(2,'0'))).length),max=Math.max(1,...counts);
+ return`<h1>Monthly report</h1><input type="month" id="month" min="2027-01" max="2027-12" value="${month}">
+ <label>Monthly goals<textarea data-goal="goals">${esc(g.goals)}</textarea></label><label>Skills acquired<textarea data-goal="skills">${esc(g.skills)}</textarea></label>
+ ${stats([['Projects completed',S.projects.filter(p=>p.kind!=='learn'&&p.status==='Done'&&inM(p.doneOn)).length],['Client deliverables',fin.filter(t=>['seo','dev'].includes(proj(t.pid)?.kind)).length],['Dev milestones',fin.filter(t=>t.milestone==='Yes'&&proj(t.pid)?.kind==='dev').length],['Tasks completed',fin.length]])}
+ <h2>Tasks completed per month, 2027</h2><div class="bars">${counts.map((c,i)=>`<div>${c||''}<i style="height:${c/max*65}px"></i>${'JFMAMJJASOND'[i]}</div>`).join('')}</div>
+ <h2>Unfinished from this month</h2>${list(mine.filter(t=>!done(t)),'No unfinished tasks for this month.')}`},
+Settings(){return`<h1>Settings</h1><p>Data is saved in this browser only. Back it up every week.</p><div class="row"><button id="theme">Switch light or dark</button><button id="exp" class="p">Copy backup</button></div>
+ <h2>Backup and restore</h2><textarea id="io" rows="8" placeholder="Paste a backup here to restore it"></textarea><div class="row"><input type="file" id="file" accept=".json,.txt"><button id="imp">Replace data with this backup</button></div><p id="msg" role="status"></p>`}};
+function results(){const f=S.tasks.filter(t=>(flt==='All'||(flt==='Open'&&!done(t))||(flt==='Today'&&t.date===today())||(flt==='Overdue'&&late(t))||(flt==='Done'&&done(t))||t.cat===flt||t.pri===flt)&&(t.title+' '+t.desc).toLowerCase().includes(q.toLowerCase()));return list(order(f),'No matching tasks.')}
+function work(k,title,label){const ps=S.projects.filter(p=>p.kind===k);
+ return`<h1>${title}</h1>${add('projects',label)}${ps.map(p=>{const ts=S.tasks.filter(t=>t.pid===p.id);
+ const info=[p.area,p.status,p.due&&'Due '+p.due,p.url,p.objective,p.keywords&&'Keywords: '+p.keywords,p.practice&&'Practice: '+p.practice,k==='seo'&&['Keyword research','Technical audit','On-page','Content','Performance'].map((n,i)=>n+': '+(p['s'+i]||'Not started')).join('\n')].filter(Boolean).join('\n');
+ return`<h2>${esc(p.title)}</h2><div class="item"><div>${esc(info)}\nTask progress: ${pct(ts)}%<progress max="100" value="${pct(ts)}"></progress></div></div><div class="row">${add('tasks','Add linked task',`data-pid="${esc(p.id)}"`)}<button data-edit="projects:${esc(p.id)}">Edit</button>${del('projects',p.id)}</div>${list(order(ts),'No tasks linked yet.')}`}).join('')||'<p class="mute">Nothing here yet. Add your first one to start tracking.</p>'}`}
+function render(){document.documentElement.dataset.theme=S.theme||'';
+ $('#nav').innerHTML=PAGES.map(p=>`<button data-page="${p}" class="${p===page?'p':''}">${p}</button>`).join('');
+ $('#main').innerHTML=(err?`<p class="late" role="alert">${err}</p>`:'')+V[page]()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const D=b.dataset;
+ if(D.page){page=D.page;armed='';render()}
+ else if(D.add){const p=proj(D.pid);edit(D.add,null,D.add==='tasks'?{pid:D.pid||'',cat:p?{seo:'SEO',dev:'Development',learn:'Learning'}[p.kind]:'SEO'}:{})}
+ else if(D.edit)edit(...D.edit.split(':'));
+ else if(D.del){const[t,id]=D.del.split(':');if(armed!==id){armed=id;render();return}S[t]=S[t].filter(x=>x.id!==id);if(t==='projects')S.tasks.forEach(x=>{if(x.pid===id)x.pid=''});save()}
+ else if(b.id==='theme'){const dark=S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;S.theme=dark?'light':'dark';save()}
+ else if(b.id==='exp'){const io=$('#io');io.value=JSON.stringify(S);io.select();const say=m=>$('#msg').textContent=m,manual=()=>say('Copy the selected text and save it in a file.');navigator.clipboard?navigator.clipboard.writeText(io.value).then(()=>say('Backup copied. Paste it into a file and save it.'),manual):manual()}
+ else if(b.id==='imp'){try{const d=JSON.parse($('#io').value);if(!valid(d))throw 0;S=d;canSave=true;save()}catch(x){$('#msg').textContent='That is not a valid backup. Nothing was changed.'}}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.tick){const x=S.tasks.find(a=>a.id===t.dataset.tick);x.status=t.checked?'Done':'Not started';x.doneOn=t.checked?today():'';repeat(x);save()}
+ else if(t.id==='flt'){flt=t.value;$('#res').innerHTML=results()}
+ else if(t.id==='month'){month=t.value||month;render()}
+ else if(t.dataset.goal){(S.goals[month]??={})[t.dataset.goal]=t.value;save()}
+ else if(t.id==='file'&&t.files[0])t.files[0].text().then(v=>$('#io').value=v)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#res').innerHTML=results()}});
+render();
+</script></body></html>
